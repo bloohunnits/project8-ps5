@@ -1,0 +1,21 @@
+# The PS5 build of the layer as a package: headers and flags only. link.sh links the objects.
+set(REXGLUE_VERSION_STRING "0.11.0.0-dev.ps5")
+set(_R @L@)
+set(_O @O@)
+foreach(f rexglue_target rexglue_module rexglue_metadata rexglue_project rexglue_stdlib)
+  include(${_R}/cmake/${f}.cmake)
+endforeach()
+if(NOT TARGET rex::sdk)
+  add_library(rex::sdk INTERFACE IMPORTED)
+  target_include_directories(rex::sdk INTERFACE ${_R}/include ${_O}/include ${_R}/src ${_R}/thirdparty ${_R}/thirdparty/imgui
+    ${_R}/thirdparty/simde ${_R}/thirdparty/spdlog/include ${_R}/thirdparty/tomlplusplus/include ${_R}/thirdparty/sdl3/include
+    @W@/src/Vulkan-Headers/include)
+  target_compile_definitions(rex::sdk INTERFACE REX_PHYSICAL_OFFSET_IN_CODE=1 REXGLUE_BUILD_CONFIG="Release" IMGUI_USER_CONFIG="rex/ui/imgui_config.h")
+  target_compile_options(rex::sdk INTERFACE -fno-strict-aliasing -fno-char8_t -ffp-model=strict -msse4.1)
+  add_library(SDL3::SDL3-shared SHARED IMPORTED)
+  set_target_properties(SDL3::SDL3-shared PROPERTIES IMPORTED_LOCATION @W@/libvulkan_stub.a IMPORTED_SONAME libSDL3.so)
+  target_include_directories(SDL3::SDL3-shared INTERFACE ${_R}/thirdparty/sdl3/include)
+  add_executable(rex::rexglue IMPORTED)
+  set_target_properties(rex::rexglue PROPERTIES IMPORTED_LOCATION @REXGLUE@)
+endif()
+set(rexglue_FOUND TRUE)

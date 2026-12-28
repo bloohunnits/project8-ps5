@@ -1,0 +1,7 @@
+{ local:
+ isatty; fork; link; pathconf;
+ mkstemp;
+ readlink;
+ setsid;
+ vfork; __wrap_clock_gettime; p8_clock_error; __wrap__ZN3rex8platform6detail21RegisterCurrentThreadEv; __wrap__ZN3rex8platform20SetCurrentThreadNameENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE; __wrap_sceVideoOutOpen; __wrap_sceVideoOutSubmitFlip;
+};

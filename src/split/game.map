@@ -1,0 +1,1 @@
+{ global: p8_game_table; local: *; };   /* everything else stays inside, so the game calls itself directly, as in one program */

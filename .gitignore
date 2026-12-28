@@ -1,0 +1,26 @@
+# Never commit anything from the disc, or built from it
+/disc/*
+!/disc/README.txt
+/out/
+*.iso
+*.xex
+*.xen
+*.pak
+*.pab
+*.bik
+eboot.bin
+*.elf
+*.o
+*.a
+/sce_sys/icon.png
+/sce_sys/icon.jpg
+/sce_sys/background.png
+/sce_sys/background.jpg
+/clang/*
+!/clang/README.txt
+*.at9
+*.dds
+anamod-data.zip
+__pycache__/
+.DS_Store
+/my-build.sh

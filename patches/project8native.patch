@@ -1,0 +1,177 @@
+diff --git a/src/build/CMakeLists.txt b/src/build/CMakeLists.txt
+index 3ceb494..df916ac 100644
+--- a/src/build/CMakeLists.txt
++++ b/src/build/CMakeLists.txt
+@@ -1267,6 +1267,15 @@ if(APPLE)
+     target_include_directories(thps_p8 BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat/darwin")
+     target_include_directories(thps_p8_launch BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat/darwin")
+ endif()
++if(PROSPERO)
++    # PS5 stand-ins, for the sources that name or place threads only.
++    set(_thps_ps5 "${CMAKE_CURRENT_SOURCE_DIR}/compat/ps5")
++    set_property(SOURCE src/main.cpp src/native_runtime_core.cpp APPEND PROPERTY COMPILE_OPTIONS "-I${_thps_ps5}" -include "${_thps_ps5}/ps5_posix_compat.h")
++    set_property(SOURCE compat/rexglue-upstream/thp8_fork_api.cpp APPEND PROPERTY COMPILE_OPTIONS -include "${_thps_ps5}/ps5_posix_compat.h")
++    if(NOT THPS_NATIVE_PRESENTER)
++        set_property(SOURCE src/main.cpp src/native_runtime_core.cpp APPEND PROPERTY COMPILE_DEFINITIONS THPS_P8_SDK_GRAPHICS_DRIVER=1)
++    endif()
++endif()
+ thps_p8_anonymise_paths(thps_p8_launch)
+ 
+ include(CTest)
+diff --git a/src/build/compat/ps5/ps5_posix_compat.h b/src/build/compat/ps5/ps5_posix_compat.h
+new file mode 100644
+index 0000000..961c269
+--- /dev/null
++++ b/src/build/compat/ps5/ps5_posix_compat.h
+@@ -0,0 +1,56 @@
++#pragma once
++// PS5 stand-ins for the Linux thread calls the player uses for names, ids and optional pinning, forced into the files that need them
++// (CMakeLists.txt). The console's C library is FreeBSD's: names go through pthread_set_name_np, and what has no equivalent fails with
++// ENOSYS, so the feature reports itself unavailable and stays off, as on macOS (src/host_posix_compat.h).
++#if defined(__PROSPERO__) && defined(__cplusplus)
++#include <pthread.h>
++#include <pthread_np.h>
++#include <sched.h>
++#include <sys/param.h>
++#include <sys/cpuset.h>
++#include <sys/resource.h>
++#include <sys/types.h>
++#include <unistd.h>
++
++#include <cerrno>
++#include <cstddef>
++
++inline pid_t gettid() noexcept { return static_cast<pid_t>(pthread_getthreadid_np()); }
++inline int pthread_setname_np(pthread_t thread, const char* name) noexcept {
++  pthread_set_name_np(thread, name);
++  return 0;
++}
++inline int pthread_getname_np(pthread_t thread, char* name, std::size_t size) noexcept {
++  pthread_get_name_np(thread, name, size);
++  return 0;
++}
++typedef cpuset_t cpu_set_t;
++inline int sched_getaffinity(pid_t, std::size_t, cpu_set_t* set) noexcept {
++  CPU_ZERO(set);
++  errno = ENOSYS;
++  return -1;
++}
++inline int sched_setaffinity(pid_t, std::size_t, const cpu_set_t*) noexcept {
++  errno = ENOSYS;
++  return -1;
++}
++inline int sched_getcpu() noexcept { return -1; }
++#ifndef SCHED_BATCH
++#define SCHED_BATCH 3
++#define SCHED_IDLE 5
++#endif
++inline int thps_ps5_sched_setscheduler(pid_t, int, const sched_param*) noexcept {
++  errno = ENOSYS;
++  return -1;
++}
++#define sched_setscheduler(pid, policy, param) thps_ps5_sched_setscheduler((pid), (policy), (param))
++inline int thps_ps5_setpriority(int, id_t, int) noexcept {
++  errno = ENOSYS;
++  return -1;
++}
++#define setpriority(which, who, prio) thps_ps5_setpriority((which), static_cast<id_t>(who), (prio))
++#ifndef MADV_HUGEPAGE
++#include <sys/mman.h>
++#define MADV_HUGEPAGE MADV_NORMAL
++#endif
++#endif
+diff --git a/src/build/compat/ps5/sys/prctl.h b/src/build/compat/ps5/sys/prctl.h
+new file mode 100644
+index 0000000..7a3d112
+--- /dev/null
++++ b/src/build/compat/ps5/sys/prctl.h
+@@ -0,0 +1,17 @@
++#pragma once
++// The PS5 has no prctl(2). As compat/darwin: every call fails with EINVAL, which each caller treats as "not supported here".
++#include <cerrno>
++#ifndef PR_SET_PDEATHSIG
++#define PR_SET_PDEATHSIG 1
++#endif
++#ifndef PR_SCHED_CORE
++#define PR_SCHED_CORE 62
++#define PR_SCHED_CORE_GET 0
++#define PR_SCHED_CORE_CREATE 1
++#define PR_SCHED_CORE_SHARE_TO 2
++#define PR_SCHED_CORE_SHARE_FROM 3
++#endif
++inline int prctl(int, ...) noexcept {
++  errno = EINVAL;
++  return -1;
++}
+diff --git a/src/build/compat/rexglue-upstream/thp8_fork_api.cpp b/src/build/compat/rexglue-upstream/thp8_fork_api.cpp
+index 14640e0..4edbcc7 100644
+--- a/src/build/compat/rexglue-upstream/thp8_fork_api.cpp
++++ b/src/build/compat/rexglue-upstream/thp8_fork_api.cpp
+@@ -52,7 +52,11 @@ void GraphicsSystem::SetInterruptCallback(std::uint32_t, std::uint32_t) {}
+ }  // namespace rex::graphics
+ 
+ namespace rex::thread {
++#if defined(__PROSPERO__)
++std::uint32_t current_thread_system_id() { return static_cast<std::uint32_t>(::gettid()); }
++#else
+ std::uint32_t current_thread_system_id() { return static_cast<std::uint32_t>(::syscall(SYS_gettid)); }
++#endif
+ 
+ std::uint32_t current_thread_id() {
+   if (rex::kernel::KernelThread::IsInThread()) {
+diff --git a/src/build/src/native_runtime_core.cpp b/src/build/src/native_runtime_core.cpp
+index eebb856..80d2ccf 100644
+--- a/src/build/src/native_runtime_core.cpp
++++ b/src/build/src/native_runtime_core.cpp
+@@ -289,6 +289,7 @@ REX_EXTERN(sub_8234AB70);
+ // never receive an interrupt. This override records the callback and user_data, and starts delivery through the DPC
+ // thread. Delivery is not started here: on the 360 the interrupt is registered after device init, and it starts from the
+ // display-init block's witness (sub_8234DFF8), so the render gate is never racing it.
++#if !defined(THPS_P8_SDK_GRAPHICS_DRIVER)  // with the SDK's driver linked in, the SDK's own handler takes the registration
+ extern "C" REX_FUNC(__imp__VdSetGraphicsInterruptCallback) {
+   thps::native_runtime::g_graphics_interrupt.callback.store(ctx.r3.u32, std::memory_order_release);
+   thps::native_runtime::g_graphics_interrupt.user_data.store(ctx.r4.u32, std::memory_order_release);
+@@ -320,6 +321,7 @@ extern "C" REX_FUNC(__imp__VdSetGraphicsInterruptCallback) {
+   thps::native_runtime::ObserveGraphicsRegistrationAfter(ctx, base);
+ #endif
+ }
++#endif
+ 
+ // The queued present callback.
+ //
+diff --git a/src/build/src/thps_p8_app.h b/src/build/src/thps_p8_app.h
+index 43f8040..41c62e5 100644
+--- a/src/build/src/thps_p8_app.h
++++ b/src/build/src/thps_p8_app.h
+@@ -1095,11 +1095,22 @@ class ThpsP8App : public rex::ReXApp {
+   // OnGuestThreadExit          -> OnTitleExit (the title's main thread returned)
+   // OnCreateDialogs            -> none (dev surfaces not ported; warned)
+ 
++  // THPS_P8_SDK_GRAPHICS_DRIVER (PS5 so far): the SDK's own Vulkan driver draws the title, for a build without the native presenter.
++#if defined(THPS_P8_SDK_GRAPHICS_DRIVER)
++  static constexpr const char* kThpsGpuDriver = "vulkan";
++#else
++  static constexpr const char* kThpsGpuDriver = "none";
++#endif
++
+   rex::AppSysRequirements GetRequirements() const override {
+     // The native product: no graphics driver (the native presenter owns the window's surface), audio, input, a window.
+     // --thps_check_launch_args needs none of them.
+     rex::AppSysRequirements needs;
++#if defined(THPS_P8_SDK_GRAPHICS_DRIVER)
++    needs.graphics_family = rex::GraphicsFamily::kXenos;
++#else
+     needs.graphics_family = rex::GraphicsFamily::kNone;
++#endif
+     needs.audio = !check_launch_args_;
+     needs.input = !check_launch_args_;
+     needs.ui = !check_launch_args_;
+@@ -1150,7 +1161,7 @@ class ThpsP8App : public rex::ReXApp {
+     // driver name say so, so the window opens without SDL's Vulkan flag as the fork's did (ui_system.cpp sets it only
+     // for a "vulkan" driver name). The rexgpu module itself stays loaded: the app refuses to start without its
+     // graphics system, which with no driver runs no thread and does no work.
+-    if (auto set = settings.SetText(rex::SettingLayer::kTitle, "gpu.driver", "none"); !set) {
++    if (auto set = settings.SetText(rex::SettingLayer::kTitle, "gpu.driver", kThpsGpuDriver); !set) {
+       REXLOG_WARN("thps_p8: gpu.driver not set: {}", set.error().GetDescription());
+     }
+     if (const auto dir = ThpsP8LogDirFromEnvironment(); !dir.empty()) {
