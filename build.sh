@@ -4,7 +4,7 @@
 #   ./build.sh                          uses the .iso in the disc/ folder
 #   ./build.sh /path/to/project8.iso    or a disc image anywhere
 #   ./build.sh /path/to/folder         or a folder with the unpacked disc (default.xex is in it)
-#   ./build.sh --anamod anamod-data.zip [disc.iso]    also adds AnaMod (download it yourself, see README)
+#   ./build.sh --anamod anamod-data.zip [disc.iso]    also adds AnaMod (download it yourself, see docs/guide.md)
 #
 # Needs Docker. The result is out/PPSA99808: copy that folder to your PS5.
 set -euo pipefail

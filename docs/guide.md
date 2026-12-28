@@ -1,0 +1,60 @@
+# Playing: controls, mods, saves and problems
+
+[Back to the main page](../README.md)
+
+## Controls
+
+The game shows PS5 buttons. Two things are different from the Xbox 360:
+
+| Press | What it does |
+|---|---|
+| Click the **left** half of the touchpad | The Xbox 360's Back button |
+| Click the **right** half of the touchpad | Shows or hides the speed display. It remembers your choice |
+
+Holding the touchpad's left half and pressing D-pad up also switches the speed display.
+
+Save with **Pause > Save Game**, and wait for "Save successful" before closing the app.
+
+## Mods
+
+Each folder in `/data/homebrew/PPSA99808/mods/` replaces or adds game files (`mods/<name>/DATA/...`). They load in name order and
+the last one wins. Put `off_` in front of a name to switch it off. Mods never need the setup to run again.
+
+**[AnaMod](https://github.com/TheAnastasis/AnaMod)** adds skippable cutscenes, time of day, a speedrun mode and more. Download
+`anamod-data.zip` from its releases page (v1.2.1 is the one tested), then build with:
+
+```bash
+./build.sh --anamod /path/to/anamod-data.zip
+```
+
+## Updating and saves
+
+Close the game, then copy the new `PPSA99808` folder over the old one. **Do not delete the old folder first.** These stay on the PS5
+and are yours:
+
+| Folder in `/data/homebrew/PPSA99808` | What it is |
+|---|---|
+| `user` | **Your saves.** Copy it somewhere safe now and then |
+| `disc` | The game's program, and a list of where each file is in your `.iso` |
+| `game_code.so` | The game's program, built by your PS5 |
+| `radv-shader-cache`, `cache` | Saved graphics work, so effects appear without a hitch |
+
+If an update changes how the game's program is built, the setup runs once more by itself.
+
+## Problems
+
+| What you see | What to do |
+|---|---|
+| "That is not the version of Project 8 this app needs" | Your disc is another release. Only the 2006 USA and Europe one works |
+| "Your disc is needed" does not go away | Check that the file ends in `.iso`, is fully copied, and is in `/data/project8/` or the main folder of the USB drive |
+| "There may be too little free space" | Free about 1 GB, then open the app again |
+| It asks for your disc again | The `.iso` was moved or deleted. Put it back in `/data/project8/`. The game is not built again |
+| The setup stops with another message | Open it again. If it stops at the same place, send `setup.txt` (see below) |
+| Short dips | Expected in the heaviest views, and the first time an effect appears |
+| The app does not open at all after rest mode | Sign in to a profile on the PS5 first |
+
+Online play is not supported.
+
+**Reporting a problem:** say which PS5 (base, Slim or Pro), your firmware, where you were in the game, and what happened. Logs are in
+`/data/homebrew/PPSA99808`: `setup.txt`, `log.txt`, `errors.txt`, `output.txt` and the `logs` folder. **Never attach game files,
+`game_code.so`, or anything else made from your disc.**

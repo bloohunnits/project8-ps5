@@ -29,3 +29,14 @@ Parts of these are in this project's own files:
 Added by whoever builds, and carried inside the built app:
 
 - [ps5-clang](https://github.com/MochiKernel/ps5-clang), GPL-3.0, with LLVM, Clang and LLD 18 (Apache-2.0 with LLVM exception).
+
+## Legal
+
+This project has no game files and no code made from the game. Your computer and your PS5 make those from your disc, only for you.
+Do not share `out/`, `game_code.so`, or anything else made from your disc.
+
+The code here is under the [GPL, version 3 or later](LICENSE), because the PS5 graphics driver project, the SDK and the compiler
+parts it uses are. The patches to BSD-licensed projects stay available under those projects' own licenses.
+
+Tony Hawk's Project 8 is a trademark of Activision. PlayStation is a trademark of Sony. Xbox is a trademark of Microsoft. The
+pictures in this project show the game running and belong to its owners. This project is not affiliated with or endorsed by any of them.

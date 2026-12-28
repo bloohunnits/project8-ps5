@@ -21,7 +21,7 @@ elif [ ! -f /disc.iso ]; then echo "Docker cannot see your disc image. Put it in
 elif ! have disc "$XEX_SHA256" || [ ! -f $D/default.xex ]; then
   rm -rf $D; python3 -I $R/tools/unpack_disc.py /disc.iso $D
 fi
-echo "$XEX_SHA256  $D/default.xex" | sha256sum -c --quiet || { echo "This is not the supported release (World v1.0, USA and Europe). See README."; exit 1; }
+echo "$XEX_SHA256  $D/default.xex" | sha256sum -c --quiet || { echo "This is not the supported release (World v1.0, USA and Europe). See docs/install.md."; exit 1; }
 [ $D = /disc ] || mark disc "$XEX_SHA256"
 
 step "2/9 Public sources"
