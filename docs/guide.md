@@ -21,7 +21,7 @@ Each folder in `/data/homebrew/PPSA99808/mods/` replaces or adds game files (`mo
 the last one wins. Put `off_` in front of a name to switch it off. Mods never need the setup to run again.
 
 **[AnaMod](https://github.com/TheAnastasis/AnaMod)** adds skippable cutscenes, time of day, a speedrun mode and more. Download
-`anamod-data.zip` from its releases page (v1.2.1 is the one tested), then build with:
+`anamod-data.zip` from its releases page (v1.2.1 is the one tested), then [build the app yourself](build.md) with:
 
 ```bash
 ./build.sh --anamod /path/to/anamod-data.zip

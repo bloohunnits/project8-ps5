@@ -13,6 +13,7 @@
 extern "C" {
 #include "fast_heap.h"
 }
+#include "buttons.h"
 #include "disc.h"
 #include "loading.h"
 #include "screen.h"
@@ -138,6 +139,15 @@ static std::string Disc(const std::string& want) {
     Show({"Your disc is needed", wrong ? "That is not the version of Project 8 this app needs (USA, Europe)." : "Put your Project 8 .iso in  /data/project8  or on a USB drive.", "Setup starts by itself as soon as it finds it.", 0, 0, 0, 1, false, true}); sceKernelUsleep(3000000);
   }
 }
+// Puts the PS5 buttons into copies of the disc's picture files, as a mod. Takes a few seconds, once per version of the drawings.
+static void Buttons(const std::string& from) {
+  const std::string want = Read(kKit + "/buttons.txt"); if (want.empty() || Read("/app0/buttons.key") == want) return;
+  const double t = Now(); Show({"Drawing the PS5 buttons", "Putting them into your game's pictures", "", 0, .01, 0, 8}); mkdir("/app0/mods", 0777);
+  const bool off = access("/app0/mods/ps5_buttons", F_OK) != 0 && access("/app0/mods/off_ps5_buttons", F_OK) == 0;   // switched off by the player: stays off
+  const auto r = buttons::Make(from, kKit + "/buttons.raw", off ? "/app0/mods/off_ps5_buttons" : "/app0/mods/ps5_buttons"); Say("BUTTONS %d of %d files in %.1f s%s%s", r.made, r.all, Now() - t, r.left.empty() ? "" : ", left as on the disc:", r.left.c_str());
+  if (!r.bad.empty()) Stop("The buttons could not be made", r.bad, "Free about 1 GB on the PS5, then open the app again.");
+  if (!Put("/app0/buttons.key", want.data(), want.size())) Stop("The buttons could not be saved", "The PS5 can't write to the app's folder.", kAgain);
+}
 enum { kThreads = 12 };
 static size_t g_all = 1; static std::atomic<size_t> g_got{0}; static double g_compile_from = 0; static size_t g_whole = 0, g_kept = 0; static double g_part = 0;  // g_part: done before this start
 static std::vector<const char*> g_args; static std::vector<std::pair<size_t, std::string>> g_pieces; static std::atomic<size_t> g_next{0}, g_done{0}; static std::atomic<bool> g_bad{false};
@@ -157,7 +167,7 @@ static void LinkSays(const char* t) { Say("linker: %s", t); }
 static void* Build(void*) {
   try {
     const double t0 = Now(); const std::string key = Read(kKit + "/version.txt"), want = Read(kKit + "/disc.sha256").substr(0, 64); if (key.empty() || want.size() != 64) Stop("Setup is incomplete", "A file of the app is missing.", "Install the app again.");
-    const std::string from = Disc(want); 
+    const std::string from = Disc(want); Buttons(from);
     if (access("/app0/game_code.so", F_OK) == 0 && Read("/app0/game_code.key") == key) { Say("the game is built already"); Start(); }   // only the disc had moved
     std::error_code e; if (Read(kBuild + "/version.txt") != key) { std::filesystem::remove_all(kBuild, e); mkdir(kBuild.c_str(), 0777); if (!Put(kBuild + "/version.txt", key.data(), key.size())) Stop("The game could not be built", "The PS5 can't write to the app's folder.", kAgain); }
     for (const auto& d : {kGen, kPieces}) mkdir(d.c_str(), 0777);

@@ -26,17 +26,22 @@ Parts of these are in this project's own files:
 - [MochiBuilder](https://github.com/MochiKernel/MochiBuilder), GPL-3.0, changed for this game: `src/split/game_loader*`, `src/split/game.ld`, and in `src/setup` the compiler and linker calls, `fast_heap`, `missing`, `screen` and the text part of `loading`.
 - [Montserrat](https://github.com/JulietaUla/Montserrat), SIL Open Font License 1.1: `src/setup/montserrat.raw` holds its letters as pictures. See `licenses/Montserrat-OFL.txt`.
 
-Added by whoever builds, and carried inside the built app:
+- Open Sans, Apache License 2.0: the letters in the PS5 button pictures.
+
+Carried inside the ready-made app:
 
 - [ps5-clang](https://github.com/MochiKernel/ps5-clang), GPL-3.0, with LLVM, Clang and LLD 18 (Apache-2.0 with LLVM exception).
 
+The license texts of every library in the app are in `licenses/third-party`, and in the folder `legal` of the download. The source of the
+GPL and LGPL parts is this project plus the pages above, at the exact versions in `tools/versions.sh`; `build.sh` puts them together.
+
 ## Legal
 
-This project has no game files and no code made from the game. Your computer and your PS5 make those from your disc, only for you.
+This project and its download have no files from the disc and no code made from the game. Your PS5 makes those from your disc, only for you.
 Do not share `out/`, `game_code.so`, or anything else made from your disc.
 
 The code here is under the [GPL, version 3 or later](LICENSE), because the PS5 graphics driver project, the SDK and the compiler
 parts it uses are. The patches to BSD-licensed projects stay available under those projects' own licenses.
 
 Tony Hawk's Project 8 is a trademark of Activision. PlayStation is a trademark of Sony. Xbox is a trademark of Microsoft. The
-pictures in this project show the game running and belong to its owners. This project is not affiliated with or endorsed by any of them.
+screenshots show the game running, and the app's icon and background were made from its intro and logo. They belong to their owners. This project is not affiliated with or endorsed by any of them.

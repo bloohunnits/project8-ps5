@@ -18,5 +18,8 @@ school, the fun park and the slums.
 skates held 60 FPS, apart from short dips while the game made new shaders for the first time. After moving the `.iso`, the app found it
 again in about a second without building anything.
 
-**Not tested:** PS5 Pro, other firmware versions, a whole career, long sessions, online play, and making the app on Windows, Linux or
+**Version 0.9.0 has one step that has not run on a PS5 yet:** the PS5 now puts the button pictures into the game's files itself. On a computer
+the same code made all 15 files, and they looked the same as the ones used in the tests above.
+
+**Not tested:** PS5 Pro, other firmware versions, a whole career, long sessions, online play, playing from a USB drive, and making the app on Windows, Linux or
 an Intel Mac. If you try one of these, please say how it went.

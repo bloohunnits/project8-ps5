@@ -73,4 +73,11 @@ std::string Use(const std::string& iso, const std::string& folder) {
   if (!put(folder + "/image.txt", list.data(), list.size()) || !put(folder + "/default.xex", b.data(), b.size())) return "The PS5 can't write to the app's folder.";
   return "";
 }
+bool Read(const std::string& folder, const std::string& name, std::vector<uint8_t>& to) {
+  const auto part = [&](const std::string& path, uint64_t at, uint64_t size) { Image i(path); struct stat st; if (i.fd < 0 || fstat(i.fd, &st)) return false; if (!size) size = uint64_t(st.st_size); if (size > (256u << 20)) return false; to.resize(size); return i.read(at, to.data(), size); };
+  FILE* f = fopen((folder + "/image.txt").c_str(), "r"); if (!f) return part(folder + "/" + name, 0, 0);
+  char l[1024]; std::string image; bool ok = false; if (fgets(l, sizeof l, f)) { image = l; while (!image.empty() && (image.back() == '\n' || image.back() == '\r')) image.pop_back(); }
+  while (!ok && fgets(l, sizeof l, f)) { unsigned long long at, size; int n = 0; l[strcspn(l, "\r\n")] = 0; if (sscanf(l, "%llu %llu %n", &at, &size, &n) == 2 && n && size && !strcasecmp(l + n, name.c_str())) { fclose(f); return part(image, at, size); } }
+  fclose(f); return false;
+}
 }  // namespace disc

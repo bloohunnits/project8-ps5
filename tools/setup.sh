@@ -23,13 +23,14 @@ kit() (
   python3 $R/tools/make_background.py $R/sce_sys $K/background.raw; echo "$XEX_SHA256" > $K/disc.sha256
   sed -e "s#^game_root = .*#game_root = \"@DISC@\"#" -e "s#^file_path = .*#file_path = \"@DISC@/default.xex\"#" -e "s#^out_directory_path = .*#out_directory_path = \"@OUT@\"#" $G/thps_p8_manifest.toml > $K/manifest.toml
   (cd $K; cat args.txt headers.pack game_glue.o game.ld game.map manifest.toml disc.sha256; echo builder 1) | sha256sum | cut -c1-32 > $K/version.txt
+  python3 $R/mods/ps5_buttons/draw.py $K/buttons.raw; sha256sum < $K/buttons.raw | cut -c1-32 > $K/buttons.txt
 )
 run kit kit
 program() (
   set -e; export PS5_PAYLOAD_SDK=$SDK; cd $W/setup; X=$R/src/setup; T=$SDK/target
   COM="-target x86_64-unknown-freebsd9 -D__PROSPERO__=1 -D__SCE__=1 -fshort-wchar -fPIC -femulated-tls -fno-stack-protector -march=znver2 -nostdlibinc -O2 -w"
   for f in compiler_files linker; do /usr/lib/llvm-18/bin/clang++ $COM -nostdinc++ -isystem $T/include/c++/v1 -isystem $T/include -std=c++17 -fno-rtti -fno-exceptions -I$C/include -c $X/$f.cpp -o $f.o; done
-  for f in disc loading; do $SDK/bin/prospero-clang++ -std=gnu++20 -O3 -march=znver2 -fPIC -w -c $X/$f.cpp -o $f.o; done
+  for f in disc loading buttons; do $SDK/bin/prospero-clang++ -std=gnu++20 -O3 -march=znver2 -fPIC -w -c $X/$f.cpp -o $f.o; done
   for f in screen fast_heap missing paths; do sh $V/tooling/prospero-clang18 -std=gnu17 -O2 -fPIC -march=znver2 -w -c $X/$f.c -o $f.o; done
   python3 $R/tools/compile_setup.py $X/setup.cpp setup.o
   source $V/tools/radv-link.sh; radv_link_recipe $V $SDK $V/.deps/native/radv-release/lib/libvulkan_radeon.ps5.a
@@ -41,7 +42,7 @@ program() (
   parts=$(sed "s#^#$O/#" objects.txt); kernel=$(grep -E 'src/(kernel|xam|xbdm)/' $B/layer.list | grep -v host_alloc_stub | sed "s#^#$O/#")
   /usr/bin/ld.lld-18 -m elf_x86_64 -pie -z max-page-size=0x4000 -mllvm -emulated-tls --hash-style=gnu "${radv_linker_script[@]}" --eh-frame-hdr --gc-sections "${radv_link_flags[@]}" \
     --version-script $N/app-symbols.map --exclude-libs=ALL --version-script local.map --no-dynamic-linker --error-limit=0 -e _start -o pie.elf \
-    $B/app_crt_trace.o setup.o disc.o loading.o screen.o compiler_files.o linker.o fast_heap.o missing.o paths.o $B/not_on_ps5.o $B/emutls.o $parts $kernel \
+    $B/app_crt_trace.o setup.o disc.o buttons.o loading.o screen.o compiler_files.o linker.o fast_heap.o missing.o paths.o $B/not_on_ps5.o $B/emutls.o $parts $kernel \
     --start-group $B/liblayer.a $C/lib/*.a $T/lib/libc++experimental.a $T/lib/libiconv.a --end-group $B/libSceAgc.so $B/libSceAgcDriver.so "${radv_link_inputs[@]}" --as-needed $T/lib/*.so
   $TOOL link --in pie.elf --out setup.elf --stub-dir $T/lib --stub $B/libSceAgc.so --stub $B/libSceAgcDriver.so --module-sdk 0x02000009 --companion-sdk 0x08050001 --file-name eboot.elf
   $TOOL self --sign --in setup.elf --out setup.bin --magic 0x1D3D154F; $TOOL self --inspect --file setup.bin | grep 'integrity: valid'

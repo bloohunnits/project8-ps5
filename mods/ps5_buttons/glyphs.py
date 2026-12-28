@@ -1,12 +1,6 @@
 """PS5 button pictures for the game's button strip (font ButtonsXenon), each in the box the Xbox one had."""
-import struct; import numpy as np; from PIL import Image,ImageDraw,ImageFont,ImageFilter
+import numpy as np; from PIL import Image,ImageDraw,ImageFont,ImageFilter
 S=8
-def boxes(f):
-    """(x, y, w, h) of the 23 pictures. Records of 24 bytes from 0x2009c: u0 v0 u1 v1, w h, baseline, a colour."""
-    o=[]
-    for i in range(23):
-        u0,v0,u1,v1,w,h=struct.unpack('>4f2H',f[0x2009c+i*24:0x2009c+i*24+20]); o.append((round(u0*4096),round(v0*53),w,h))
-    return o
 SF='/usr/share/fonts/truetype/open-sans/OpenSans-ExtraBold.ttf'
 def font(px,i=8):
     return ImageFont.truetype(SF,px)

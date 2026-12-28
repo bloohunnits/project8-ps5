@@ -45,6 +45,9 @@ static bool SetupNeeded() {
   // The disc: its files in the folder, or image.txt with the place of the .iso, which may have been moved or unplugged
   const std::string image = FirstLine("/app0/disc/image.txt");
   if (access("/app0/disc/default.xex", F_OK) != 0 || (!image.empty() && access(image.c_str(), F_OK) != 0)) return true;
+  // The PS5 button pictures, made from the player's disc (setup writes the note even if a picture was left as it is)
+  const std::string buttons = FirstLine("/app0/kit/buttons.txt");
+  if (!buttons.empty() && FirstLine("/app0/buttons.key") != buttons) return true;
   return access("/app0/game_code.so", F_OK) != 0 || (!want.empty() && FirstLine("/app0/game_code.key") != want);
 }
 #endif

@@ -22,20 +22,19 @@ Play the Xbox 360 version of Project 8 on a jailbroken PS5, at 60 FPS. You bring
 
 ## How to get it
 
-A ready-made app on the RecompStore is the plan. For now, you make the app once on a computer:
-
-1. Download this project. Put your `.iso` in the `disc` folder and the [PS5 compiler](clang/README.txt) in the `clang` folder.
-2. Run `./build.sh` (needs [Docker](https://docs.docker.com/get-docker/)).
-3. Copy `out/PPSA99808` to `/data/homebrew/` on your PS5, and your `.iso` to `/data/project8/`.
-4. Open the game. Leave the `.iso` where it is.
+1. Download the zip from **[Releases](https://github.com/bloohunnits/project8-ps5/releases/latest)** and unzip it.
+2. Copy the folder `PPSA99808` to `/data/homebrew/` on your PS5.
+3. Copy your disc's `.iso` to `/data/project8/`. Leave it there, the game plays from it.
+4. Open the game and wait about 4 minutes, once.
 
 **[Full install steps](docs/install.md)**
 
-Tested on one base PS5 with firmware 14.42, using the 2006 USA and Europe disc.
+You need the 2006 USA and Europe release. Tested on one base PS5 with firmware 14.42. The plan is to be on the RecompStore too.
 
 ## More
 
 - [Controls, mods, saves and problems](docs/guide.md)
+- [Build it yourself](docs/build.md)
 - [What was tested](docs/testing.md)
 - [How it works](docs/how-it-works.md)
 - [Credits and licenses](NOTICE.md)

@@ -55,6 +55,5 @@ rm -rf $A/kit $A/sce_sys $A/sce_module $A/mods/ps5_buttons; mkdir -p $A/kit $A/s
 cp $W/app/eboot.bin $W/setup/setup.bin $A/; cp $W/kit/* $A/kit/; cp $W/tool/libc.prx $A/sce_module/; cp $R/sce_sys/param.json $A/sce_sys/
 python3 $R/tools/make_icon.py $R/sce_sys $A/sce_sys/icon0.png
 for f in pic0.dds pic1.dds snd0.at9; do [ ! -f $R/sce_sys/$f ] || cp $R/sce_sys/$f $A/sce_sys/; done
-P8_DISC=$D python3 $R/mods/ps5_buttons/make.py $A/mods/ps5_buttons
 if [ -f /anamod.zip ]; then rm -rf $A/mods/z_anamod; run anamod env P8_DISC=$D python3 $R/tools/make_anamod.py /anamod.zip $A/mods/z_anamod; echo "AnaMod added"; fi
 du -sh $A | cut -f1
