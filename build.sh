@@ -6,7 +6,7 @@
 #   ./build.sh /path/to/folder         or a folder with the unpacked disc (default.xex is in it)
 #   ./build.sh --anamod anamod-data.zip [disc.iso]    also adds AnaMod (download it yourself, see docs/guide.md)
 #
-# Needs Docker. The result is out/PPSA99808: copy that folder to your PS5.
+# Needs Docker. The result is out/PPSA90608: copy that folder to your PS5.
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 full() { (cd -- "$(dirname -- "$1")" && printf '%s/%s\n' "$PWD" "$(basename -- "$1")"); }
@@ -40,5 +40,5 @@ at=/disc.iso; [ -f "$iso" ] || at=/disc
 mounts=(-v "$repo":/repo:ro -v "$(full "$iso")":$at:ro -v "$volume":/work -v "$out":/out)
 [ -z "$anamod" ] || mounts+=(-v "$(full "$anamod")":/anamod.zip:ro)
 docker run --rm "${mounts[@]}" -e OWNER="$(id -u):$(id -g)" -e JOBS="${JOBS:-}" "$image" bash /repo/tools/build.sh
-echo "Done: $out/PPSA99808"
+echo "Done: $out/PPSA90608"
 echo "Copy that folder to /data/homebrew/ on your PS5. When updating, leave the user folder on the PS5 alone: it holds your saves."

@@ -23,7 +23,7 @@ Play the Xbox 360 version of Project 8 on a jailbroken PS5, at 60 FPS. You bring
 ## How to get it
 
 1. Download the zip from **[Releases](https://github.com/bloohunnits/project8-ps5/releases/latest)** and unzip it.
-2. Copy the folder `PPSA99808` to `/data/homebrew/` on your PS5.
+2. Copy the folder `PPSA90608` to `/data/homebrew/` on your PS5.
 3. Copy your disc's `.iso` to `/data/project8/`. Leave it there, the game plays from it.
 4. Open the game and wait about 4 minutes, once.
 

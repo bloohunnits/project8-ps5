@@ -18,8 +18,9 @@ school, the fun park and the slums.
 skates held 60 FPS, apart from short dips while the game made new shaders for the first time. After moving the `.iso`, the app found it
 again in about a second without building anything.
 
-**Version 0.9.0 has one step that has not run on a PS5 yet:** the PS5 now puts the button pictures into the game's files itself. On a computer
-the same code made all 15 files, and they looked the same as the ones used in the tests above.
+**Version 0.9.1, tested 2026-12-28:** the PS5 made the button pictures itself, and they show correctly in the menus. Setup from the `.iso` took 3 minutes
+53 seconds, and the game then opened by itself. A 44-second skate in Suburbia on a new career averaged 58.5 FPS, with the usual short dips on a first run. The
+icon, background and home-screen song were replaced after this test.
 
 **Not tested:** PS5 Pro, other firmware versions, a whole career, long sessions, online play, playing from a USB drive, and making the app on Windows, Linux or
 an Intel Mac. If you try one of these, please say how it went.

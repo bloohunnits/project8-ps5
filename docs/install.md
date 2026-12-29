@@ -12,7 +12,7 @@
 ## Install it
 
 1. Download the newest `Project8-PS5-….zip` from [Releases](https://github.com/bloohunnits/project8-ps5/releases) and unzip it.
-2. Copy the folder `PPSA99808` to `/data/homebrew/` on the PS5, by FTP or with [PS5Upload](https://github.com/phantomptr/ps5upload).
+2. Copy the folder `PPSA90608` to `/data/homebrew/` on the PS5, by FTP or with [PS5Upload](https://github.com/phantomptr/ps5upload).
 3. Copy your `.iso` to `/data/project8/` on the PS5. The game plays straight from it, so **leave it there**. (An `.iso` in the
    main folder of a USB drive is found too, but the drive has to stay plugged in, and that has not been tested.)
 4. Start **Tony Hawk's Project 8** from the home screen or your homebrew launcher.

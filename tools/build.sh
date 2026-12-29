@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside the container. /repo: this project, /disc.iso: your disc, /work: sources and objects (kept between builds), /out: the result.
 set -euo pipefail
-export R=/repo W=/work ID=PPSA99808 D=/work/disc
+export R=/repo W=/work ID=PPSA90608 D=/work/disc
 source $R/tools/versions.sh
 A=/out/$ID; LOG=$W/logs; mkdir -p $LOG $W/done $A
 trap 'chown -R "${OWNER:-0:0}" /out 2>/dev/null || true' EXIT

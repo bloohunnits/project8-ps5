@@ -5,9 +5,9 @@
   "attribute": 0,
   "attribute2": 0,
   "attribute3": 0,
-  "conceptId": "99808",
+  "conceptId": "90608",
   "contentBadgeType": 1,
-  "contentId": "UP9000-PPSA99808_00-PROJECT8PS500001",
+  "contentId": "UP9000-PPSA90608_00-PROJECT8PS500001",
   "contentVersion": "01.000.000",
   "downloadDataSize": 256,
   "gameIntent": { "permittedIntents": [ { "intentType": "launchActivity" } ] },
@@ -16,6 +16,6 @@
   "pubtools": { "creationDate": "2026-12-27 00:00:00", "loudnessSnd0": "-28.00", "toolVersion": "2.00" },
   "requiredSystemSoftwareVersion": "0x0000000000000000",
   "sdkVersion": "0x0000000000000000",
-  "titleId": "PPSA99808",
+  "titleId": "PPSA90608",
   "versionFileUri": ""
 }

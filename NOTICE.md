@@ -14,6 +14,9 @@ The build downloads each project below from its own page, at the version in `too
 | [LLVM](https://github.com/llvm/llvm-project) libc++, [libiconv](https://www.gnu.org/software/libiconv/), [zlib](https://github.com/madler/zlib) | Runtime libraries | Apache-2.0 with LLVM exception, LGPL-2.1, Zlib |
 | [TheAnastasis/AnaMod](https://github.com/TheAnastasis/AnaMod) | Not included. `tools/make_anamod.py` follows the steps of its patcher | MIT |
 
+The download's background was converted with [bc7enc_rdo](https://github.com/richgel999/bc7enc_rdo) and its song with
+[PS5 AT9 Converter](https://github.com/blackbearreloaded/ps5-at9-converter). Neither tool is included.
+
 Ideas, with no code copied, came from the PS5 ports of
 [Midnight Club: Los Angeles](https://github.com/holdmysocks/mcla-recomp),
 [GoldenEye 007](https://github.com/hoaxxn/GoldenEye-007-PS5), whose build-from-your-own-copy setup this follows, and
@@ -44,4 +47,4 @@ The code here is under the [GPL, version 3 or later](LICENSE), because the PS5 g
 parts it uses are. The patches to BSD-licensed projects stay available under those projects' own licenses.
 
 Tony Hawk's Project 8 is a trademark of Activision. PlayStation is a trademark of Sony. Xbox is a trademark of Microsoft. The
-screenshots show the game running, and the app's icon and background were made from its intro and logo. They belong to their owners. This project is not affiliated with or endorsed by any of them.
+screenshots show the game running and belong to its owners. The ready-made app's pictures and home-screen song were made for this project with AI tools (GPT Image and Suno) and put together by `tools/release_art.py`, with nothing from the game. This project is not affiliated with or endorsed by any of them.

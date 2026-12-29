@@ -17,7 +17,7 @@ Save with **Pause > Save Game**, and wait for "Save successful" before closing t
 
 ## Mods
 
-Each folder in `/data/homebrew/PPSA99808/mods/` replaces or adds game files (`mods/<name>/DATA/...`). They load in name order and
+Each folder in `/data/homebrew/PPSA90608/mods/` replaces or adds game files (`mods/<name>/DATA/...`). They load in name order and
 the last one wins. Put `off_` in front of a name to switch it off. Mods never need the setup to run again.
 
 **[AnaMod](https://github.com/TheAnastasis/AnaMod)** adds skippable cutscenes, time of day, a speedrun mode and more. Download
@@ -29,10 +29,13 @@ the last one wins. Put `off_` in front of a name to switch it off. Mods never ne
 
 ## Updating and saves
 
-Close the game, then copy the new `PPSA99808` folder over the old one. **Do not delete the old folder first.** These stay on the PS5
+**Coming from version 0.9.0?** The app moved from `PPSA99808` to `PPSA90608`, because PICO-8 for PS5 already uses the old one. Install the new folder,
+then copy `user` (your saves) and any mods from the old folder to the new one before you delete the old folder.
+
+Close the game, then copy the new `PPSA90608` folder over the old one. **Do not delete the old folder first.** These stay on the PS5
 and are yours:
 
-| Folder in `/data/homebrew/PPSA99808` | What it is |
+| Folder in `/data/homebrew/PPSA90608` | What it is |
 |---|---|
 | `user` | **Your saves.** Copy it somewhere safe now and then |
 | `disc` | The game's program, and a list of where each file is in your `.iso` |
@@ -56,5 +59,5 @@ If an update changes how the game's program is built, the setup runs once more b
 Online play is not supported.
 
 **Reporting a problem:** say which PS5 (base, Slim or Pro), your firmware, where you were in the game, and what happened. Logs are in
-`/data/homebrew/PPSA99808`: `setup.txt`, `log.txt`, `errors.txt`, `output.txt` and the `logs` folder. **Never attach game files,
+`/data/homebrew/PPSA90608`: `setup.txt`, `log.txt`, `errors.txt`, `output.txt` and the `logs` folder. **Never attach game files,
 `game_code.so`, or anything else made from your disc.**

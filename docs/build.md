@@ -25,7 +25,7 @@ You only need this to change the app or to add AnaMod. To just play, use the [do
 The first run downloads the public sources and compiles everything, which takes a while. If it stops, run it again: finished steps
 are kept, and later builds take a minute or so.
 
-The result is `out/PPSA99808`. [Install it](install.md) like the download. Nothing in it comes from your disc, unless you add AnaMod.
+The result is `out/PPSA90608`. [Install it](install.md) like the download. Nothing in it comes from your disc, unless you add AnaMod.
 
 **Your own look (optional).** Put these in `sce_sys` before building: `icon.png` (square, the home screen icon) and
 `background.png` (1920x1080, the picture behind the setup).
