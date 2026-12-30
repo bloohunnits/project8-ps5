@@ -73,6 +73,23 @@ void Serve(int from, void (*run)(const std::string&)) {
       left -= got;
     }
     fclose(f);
+  } else if (line == "thumb" && !stat("/app0/tv.raw", &info)) {
+    // The TV picture at half its width and height: a quarter of the wait.
+    FILE* f = fopen("/app0/tv.raw", "r");
+    unsigned head[4];
+    if (!f || fread(head, 4, 4, f) != 4 || size_t(info.st_size) != 16 + size_t(head[0]) * head[1] * 4) { if (f) fclose(f); Send(from, "-1\n"); return; }
+    const unsigned w = head[0], h = head[1];
+    head[0] = w / 2, head[1] = h / 2;
+    std::vector<unsigned> row(w);
+    std::vector<char> out(16 + size_t(w / 2) * (h / 2) * 4);
+    memcpy(out.data(), head, 16);
+    auto* to = reinterpret_cast<unsigned*>(out.data() + 16);
+    for (unsigned y = 0; y < h; y++) {
+      if (fread(row.data(), 4, w, f) != w) break;
+      if (y % 2 == 0 && y / 2 < h / 2) for (unsigned x = 0; x < w / 2; x++) *to++ = row[x * 2];
+    }
+    fclose(f);
+    if (Send(from, std::to_string(out.size()) + "\n")) Send(from, out.data(), out.size());
   } else if (line.rfind("del ", 0) == 0 && plain) {
     unlink(path.c_str());
     Send(from, "ok\n");

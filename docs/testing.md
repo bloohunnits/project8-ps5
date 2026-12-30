@@ -22,5 +22,17 @@ again in about a second without building anything.
 53 seconds, and the game then opened by itself. A 44-second skate in Suburbia on a new career averaged 58.5 FPS, with the usual short dips on a first run. The
 icon, background and home-screen song were replaced after this test.
 
+**Version 0.9.2, tested 2026-12-30:** installed over 0.9.1 the way a player would. The new menu page was made in under 2 seconds and the game was not built again.
+The same 14-second rides, second time round, everything on:
+
+| Map | 0.9.1 | 0.9.2 |
+|---|---|---|
+| Suburbia | 59.8 FPS | 59.2 FPS |
+| City center | 58.4 FPS | 59.7 FPS |
+| Fun park | 60.0 FPS | 59.5 FPS |
+
+The rides use the same button presses but do not follow exactly the same path. From controller to picture took about 41 ms in Suburbia and the fun park. It used to be about 70 ms.
+In heavy places like the city center the game goes back to the slower way for a while, to stay smooth. The TV's own delay is not included.
+
 **Not tested:** PS5 Pro, other firmware versions, a whole career, long sessions, online play, playing from a USB drive, and making the app on Windows, Linux or
 an Intel Mac. If you try one of these, please say how it went.

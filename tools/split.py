@@ -2,7 +2,7 @@
 Only names are read here: nothing of the game's code goes into the app."""
 import hashlib,os,subprocess,sys
 W=os.environ['W']; O=sys.argv[1]; NM='/usr/lib/llvm-20/bin/llvm-nm'
-OURS='plain_app unused_hooks shots hud fast_clock guest_timing guest_jobs guest_unpack remote profile zone tv'.split()
+OURS='plain_app unused_hooks shots hud fast_clock guest_timing guest_jobs guest_unpack remote profile zone tv delay'.split()
 def nm(files):
     given,wanted,size={}, set(), {}
     for l in subprocess.run([NM,'-S',*files],capture_output=True,text=True,check=True).stdout.splitlines():

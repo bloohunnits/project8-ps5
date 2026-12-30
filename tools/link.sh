@@ -27,14 +27,14 @@ def one(n):
     return n,subprocess.run(b,cwd=c['directory'],capture_output=True,text=True)
 bad=0
 with ThreadPoolExecutor(int(E['JOBS'])) as ex:
-    for n,r in ex.map(one,'plain_app unused_hooks shots hud fast_clock guest_timing guest_jobs guest_unpack remote profile zone tv'.split()):
+    for n,r in ex.map(one,'plain_app unused_hooks shots hud fast_clock guest_timing guest_jobs guest_unpack remote profile zone tv delay'.split()):
         if r.returncode: bad=1; print(n,'\n'.join(l for l in r.stderr.splitlines() if 'error' in l)[:3000])
 sys.exit(bad)
 PY
 source $V/tools/radv-link.sh
 radv_link_recipe $V $SDK $V/.deps/native/radv-release/lib/libvulkan_radeon.ps5.a
 for n in fork link pathconf isatty mkstemp readlink setsid vfork; do radv_link_flags+=("--defsym=$n=no_$n"); done
-game="plain_app.o unused_hooks.o shots.o hud.o fast_clock.o guest_timing.o guest_jobs.o guest_unpack.o remote.o profile.o zone.o tv.o $(grep -v cmake_pch $W/game/objects.txt | sed "s#^#$W/game/out/#")"
+game="plain_app.o unused_hooks.o shots.o hud.o fast_clock.o guest_timing.o guest_jobs.o guest_unpack.o remote.o profile.o zone.o tv.o delay.o $(grep -v cmake_pch $W/game/objects.txt | sed "s#^#$W/game/out/#")"
 if [ "${SPLIT:-1}" = 1 ]; then
   # The app without any game code, and the game code on its own in game_code.so. The compiled game files are the same ones as for one program.
   python3 $R/tools/game_key.py $W/game/thps_p8_manifest.toml $R/patches/rexglue-thp8.patch $LAYER_REV > $W/game/layer.key
@@ -45,13 +45,13 @@ if [ "${SPLIT:-1}" = 1 ]; then
   /usr/bin/ld.lld-18 -m elf_x86_64 -shared -z max-page-size=0x4000 -z now --hash-style=both --no-gc-sections -T $R/src/split/game.ld -soname game_code.so --version-script=$R/src/split/game.map -o game_code.full.so \
     game_glue.o $(cat game_objects.txt) > $W/logs/link-game.log 2>&1 || { sort $W/logs/link-game.log | uniq -c | sort -rn | head -30; exit 1; }
   $SDK/bin/llvm-strip -s game_code.full.so -o game_code.so
-  game="plain_app.o unused_hooks.o shots.o hud.o fast_clock.o guest_timing.o guest_jobs.o guest_unpack.o remote.o profile.o zone.o tv.o app_glue.o game_loader.o game_loader_ps5.o connect.o $(cat app_objects.txt)"
+  game="plain_app.o unused_hooks.o shots.o hud.o fast_clock.o guest_timing.o guest_jobs.o guest_unpack.o remote.o profile.o zone.o tv.o delay.o app_glue.o game_loader.o game_loader_ps5.o connect.o $(cat app_objects.txt)"
 fi
 # The Xbox system functions are named by weak references only, which do not pull a file out of an archive.
 kernel=$(grep -E 'src/(kernel|xam|xbdm)/' layer.list | grep -v host_alloc_stub | sed "s#^#$O/#")
 # LLVM 18's linker: 20's turns the driver's optional commands into imports, 18's leaves them NULL as RADV expects.
 /usr/bin/ld.lld-18 -m elf_x86_64 -pie -z max-page-size=0x4000 -mllvm -emulated-tls --hash-style=gnu "${radv_linker_script[@]}" --eh-frame-hdr --gc-sections "${radv_link_flags[@]}" \
-  --version-script $N/app-symbols.map --exclude-libs=ALL --version-script $R/src/local.map --no-dynamic-linker --error-limit=0 --wrap=main --wrap=clock_gettime \
+  --version-script $N/app-symbols.map --exclude-libs=ALL --version-script $R/src/local.map --no-dynamic-linker --error-limit=0 --wrap=main --wrap=clock_gettime --wrap=pread --wrap=open --wrap=_ZN3rex8platform8SleepForENSt3__16chrono8durationIxNS1_5ratioILl1ELl1000000EEEEE \
   --wrap=_ZN3rex8platform6detail21RegisterCurrentThreadEv --wrap=_ZN3rex8platform20SetCurrentThreadNameENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE \
   --wrap=sceVideoOutOpen --wrap=sceVideoOutSubmitFlip --wrap=__imp__VdSwap --wrap=__imp__XamInputGetState -e _start -o pie.elf \
   app_crt_trace.o start_ps5.o not_on_ps5.o emutls.o $game $kernel --start-group liblayer.a $SDK/target/lib/libc++experimental.a $SDK/target/lib/libiconv.a --end-group \

@@ -2,7 +2,7 @@
 G=$W/game; mkdir -p $G/cmake $P/src/generated/upstream
 sed -e "s#^game_root = .*#game_root = \"$D\"#" -e "s#^file_path = .*#file_path = \"$D/default.xex\"#" $P/src/config/thps_p8_manifest.toml > $P/src/config/thps_p8_manifest.local.toml
 { sed -e "s#^out_directory_path = .*#out_directory_path = \"$P/src/generated/upstream\"#" -e 's#^sdk_version = .*#sdk_version = "0.11.0"#' $P/src/config/thps_p8_manifest.local.toml; echo; cat $P/src/config/upstream-mmio-site-probe.toml; } > $G/thps_p8_manifest.toml
-key="$(cat $G/thps_p8_manifest.toml $R/patches/rexglue-thp8.patch | sha256sum | cut -c1-16) $LAYER_REV"
+key="$(python3 $R/tools/game_key.py $G/thps_p8_manifest.toml $R/patches/rexglue-thp8.patch $LAYER_REV | cut -c1-16) $LAYER_REV"   # only what the game code depends on
 convert() ( cd $G; $REXGLUE codegen thps_p8_manifest.toml )
 if ! have converted "$key"; then run convert convert; mark converted "$key"; fi
 sed -e "s#@L@#$L#g" -e "s#@O@#$W/layer#g" -e "s#@W@#$W#g" -e "s#@REXGLUE@#$REXGLUE#g" $R/tools/rexglueConfig.cmake.in > $G/cmake/rexglueConfig.cmake

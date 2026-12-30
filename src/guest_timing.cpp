@@ -13,6 +13,8 @@
 
 #include <rex/platform/perf.h>
 
+#include "delay.h"
+
 void p8_sample_role(int role);
 void p8_tv_trace_begin();
 void p8_tv_trace_end(FILE* to);
@@ -193,6 +195,7 @@ extern "C" REX_FUNC(sub_82327EE0) {
     REX_STORE_U32(0x82779C00u, 1);
     REX_STORE_U64(0x82779BF8u, REX_LOAD_U64(0x82779BF8u) - 1);
   }
+  delay::OnFrameStart(Steady());
   if (tracing) {
     const int64_t now = Steady();
     t_frame.tick = g_tick_at.load(std::memory_order_relaxed);
@@ -260,6 +263,7 @@ extern "C" REX_FUNC(sub_82327E30) {
 // The game's handler for a vertical blank: it advances the frame counter that the frame-rate lock waits for.
 extern "C" REX_FUNC(__imp__sub_82397570);
 extern "C" REX_FUNC(sub_82397570) {
+  delay::OnBlank(Steady());
   if (g_tracing.load(std::memory_order_relaxed)) g_tick_at.store(Steady(), std::memory_order_relaxed);
   {
     std::lock_guard lock(g_blank_mutex);
@@ -295,6 +299,7 @@ extern "C" REX_FUNC(sub_8235A888) {
   }
   __imp__sub_8235A888(ctx, base);
   const bool fresh = ctx.r3.u32 != 0;
+  delay::OnTake(fresh);
   (fresh ? p8_fresh : p8_stale).fetch_add(1, std::memory_order_relaxed);
   p8_take.store(fresh, std::memory_order_relaxed);
   t_frame.fresh = fresh;
@@ -307,6 +312,7 @@ extern "C" REX_FUNC(sub_8235C798) {
   const bool tracing = g_tracing.load(std::memory_order_relaxed);
   p8_sample_role(0);
   if (tracing) t_main.publish = Steady();
+  delay::OnHandOver(Steady());
   __imp__sub_8235C798(ctx, base);
   { std::lock_guard lock(g_handed_mutex); }
   g_handed.notify_all();
@@ -317,6 +323,9 @@ extern "C" REX_FUNC(sub_8235C798) {
 extern "C" REX_FUNC(__imp__sub_8235DF50);
 extern "C" REX_FUNC(sub_8235DF50) {
   __imp__sub_8235DF50(ctx, base);
+  // The next thing this thread does is read the controller. In menus and cutscenes the game has its own limit: no waiting there.
+  if (const int64_t until = delay::OnLetGo(Steady()); until && REX_LOAD_U32(0x827FB170u) == 0)
+    if (const int64_t left = until - Steady(); left > 0 && left < 16000000) std::this_thread::sleep_for(std::chrono::nanoseconds(left));
   if (g_tracing.load(std::memory_order_relaxed)) {
     t_main.released = Steady();
     t_main.ready = g_main_ready.load(std::memory_order_relaxed);

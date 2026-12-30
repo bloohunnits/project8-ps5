@@ -3,7 +3,7 @@
 can slip in. The pictures and the song come from out/store_art/pack (tools/release_art.py), never from the builder's own app. Usage: release.py <version> [unpacked disc folder, to check that none of its data is in the zip]. GPL-3.0-or-later."""
 import hashlib,json,os,re,sys,zipfile
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A=R+'/out/PPSA90608/'; V=sys.argv[1]; OUT=R+'/out/Project8-PS5-%s.zip'%V
-APP=['eboot.bin','setup.bin','sce_module/libc.prx','sce_sys/param.json','sce_sys/icon0.png']+['kit/'+f for f in 'args.txt background.raw buttons.raw buttons.txt disc.sha256 font.raw game.ld game.map game_glue.o headers.pack manifest.toml version.txt'.split()]
+APP=['eboot.bin','setup.bin','sce_module/libc.prx','sce_sys/param.json','sce_sys/icon0.png']+['kit/'+f for f in 'args.txt background.raw buttons.raw buttons.txt disc.sha256 font.raw game.ld game.map game_glue.o headers.pack manifest.toml menu.patch menu.txt version.txt'.split()]
 ART=R+'/out/store_art/pack/'; MINE=['sce_sys/pic0.dds','sce_sys/pic1.dds','sce_sys/snd0.at9']   # the builder's own pictures and music are never read; the zip gets the ones made for this project
 TEXT=['LICENSE','NOTICE.md']+[os.path.relpath(d+'/'+f,R) for d,_,fs in sorted(os.walk(R+'/licenses')) for f in sorted(fs) if f.endswith('.txt')]
 known=set(APP+MINE); extra=[p for d,_,f in os.walk(A) for x in f for p in [os.path.relpath(d+'/'+x,A)] if p not in known and not p.startswith('mods/')]

@@ -14,6 +14,7 @@ extern "C" {
 #include "fast_heap.h"
 }
 #include "buttons.h"
+#include "menu.h"
 #include "disc.h"
 #include "loading.h"
 #include "screen.h"
@@ -148,6 +149,12 @@ static void Buttons(const std::string& from) {
   if (!r.bad.empty()) Stop("The buttons could not be made", r.bad, "Free about 1 GB on the PS5, then open the app again.");
   if (!Put("/app0/buttons.key", want.data(), want.size())) Stop("The buttons could not be saved", "The PS5 can't write to the app's folder.", kAgain);
 }
+// The game's own menu with our page in it, once per version of the patch. Without it the game plays all the same.
+static void Menu(const std::string& from) {
+  const std::string want = Read(kKit + "/menu.txt"); if (want.empty() || Read("/app0/menu.key") == want) return;
+  Show({"Making the HD menu", "From your disc's own menu", "", 0, .01, 0, 2}); const std::string why = menu::Make(from, kKit + "/menu.patch", "/app0/mods"); Say("MENU %s", why.empty() ? "made" : why.c_str());
+  if (!Put("/app0/menu.key", want.data(), want.size())) Stop("The menu could not be saved", "The PS5 can't write to the app's folder.", kAgain);
+}
 enum { kThreads = 12 };
 static size_t g_all = 1; static std::atomic<size_t> g_got{0}; static double g_compile_from = 0; static size_t g_whole = 0, g_kept = 0; static double g_part = 0;  // g_part: done before this start
 static std::vector<const char*> g_args; static std::vector<std::pair<size_t, std::string>> g_pieces; static std::atomic<size_t> g_next{0}, g_done{0}; static std::atomic<bool> g_bad{false};
@@ -167,7 +174,7 @@ static void LinkSays(const char* t) { Say("linker: %s", t); }
 static void* Build(void*) {
   try {
     const double t0 = Now(); const std::string key = Read(kKit + "/version.txt"), want = Read(kKit + "/disc.sha256").substr(0, 64); if (key.empty() || want.size() != 64) Stop("Setup is incomplete", "A file of the app is missing.", "Install the app again.");
-    const std::string from = Disc(want); Buttons(from);
+    const std::string from = Disc(want); Buttons(from); Menu(from);
     if (access("/app0/game_code.so", F_OK) == 0 && Read("/app0/game_code.key") == key) { Say("the game is built already"); Start(); }   // only the disc had moved
     std::error_code e; if (Read(kBuild + "/version.txt") != key) { std::filesystem::remove_all(kBuild, e); mkdir(kBuild.c_str(), 0777); if (!Put(kBuild + "/version.txt", key.data(), key.size())) Stop("The game could not be built", "The PS5 can't write to the app's folder.", kAgain); }
     for (const auto& d : {kGen, kPieces}) mkdir(d.c_str(), 0777);

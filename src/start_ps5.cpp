@@ -48,6 +48,8 @@ static bool SetupNeeded() {
   // The PS5 button pictures, made from the player's disc (setup writes the note even if a picture was left as it is)
   const std::string buttons = FirstLine("/app0/kit/buttons.txt");
   if (!buttons.empty() && FirstLine("/app0/buttons.key") != buttons) return true;
+  // The HD menu comes with an update: setup makes it in a moment, the built game stays.
+  if (const auto menu = FirstLine("/app0/kit/menu.txt"); !menu.empty() && FirstLine("/app0/menu.key") != menu && access("/app0/setup.bin", F_OK) == 0) return true;
   return access("/app0/game_code.so", F_OK) != 0 || (!want.empty() && FirstLine("/app0/game_code.key") != want);
 }
 #endif
@@ -61,7 +63,9 @@ static void* Run(void*) {
     while (fgets(line, sizeof line, f)) {
       std::string s(line);
       while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
-      if (!s.empty() && s[0] != '#') args.push_back(s);
+      // "env NAME=VALUE" sets a variable, for the graphics driver.
+      if (const size_t eq = s.find('='); s.rfind("env ", 0) == 0 && eq != std::string::npos) setenv(s.substr(4, eq - 4).c_str(), s.substr(eq + 1).c_str(), 1);
+      else if (!s.empty() && s[0] != '#') args.push_back(s);
     }
     fclose(f);
   }

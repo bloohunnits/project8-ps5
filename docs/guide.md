@@ -4,14 +4,29 @@
 
 ## Controls
 
-The game shows PS5 buttons. Two things are different from the Xbox 360:
+The game shows PS5 buttons. One thing is different from the Xbox 360:
 
 | Press | What it does |
 |---|---|
 | Click the **left** half of the touchpad | The Xbox 360's Back button |
-| Click the **right** half of the touchpad | Shows or hides the speed display. It remembers your choice |
 
-Holding the touchpad's left half and pressing D-pad up also switches the speed display.
+## HD settings
+
+**Pause > Options > HD Settings.** Everything here is on from the start, except the FPS display. The game remembers your choices.
+
+| Setting | What it does |
+|---|---|
+| FPS Display | Shows the speed in a corner |
+| Smooth Edges | Takes the stair-steps off slanted lines |
+| Sharper Picture | Brings back fine detail after the picture is enlarged for the TV |
+| High Resolution | Draws at 2080x1168 instead of the Xbox 360's 1040x584 |
+| Low Input Delay | The game answers the controller sooner |
+| More Graphics > Contact Shading | Soft dark where things meet: corners, under ledges, under the board |
+| More Graphics > Soft Shadows | Shadow edges fade instead of ending in steps |
+
+**If it feels slow** in a heavy place, switch off High Resolution first, then Contact Shading.
+
+**Brightness** (Options > Display Options) now starts at 6 and is remembered.
 
 Save with **Pause > Save Game**, and wait for "Save successful" before closing the app.
 
@@ -19,6 +34,9 @@ Save with **Pause > Save Game**, and wait for "Save successful" before closing t
 
 Each folder in `/data/homebrew/PPSA90608/mods/` replaces or adds game files (`mods/<name>/DATA/...`). They load in name order and
 the last one wins. Put `off_` in front of a name to switch it off. Mods never need the setup to run again.
+
+A mod with its own menus, like AnaMod, replaces the HD Settings page. The settings themselves stay on. The FPS display then switches with a click on the
+right half of the touchpad.
 
 **[AnaMod](https://github.com/TheAnastasis/AnaMod)** adds skippable cutscenes, time of day, a speedrun mode and more. Download
 `anamod-data.zip` from its releases page (v1.2.1 is the one tested), then [build the app yourself](build.md) with:
@@ -42,7 +60,7 @@ and are yours:
 | `game_code.so` | The game's program, built by your PS5 |
 | `radv-shader-cache`, `cache` | Saved graphics work, so effects appear without a hitch |
 
-If an update changes how the game's program is built, the setup runs once more by itself.
+After an update the setup may run once more by itself. For version 0.9.2 that takes a moment, to put the HD Settings page into the menus.
 
 ## Problems
 
@@ -56,7 +74,7 @@ If an update changes how the game's program is built, the setup runs once more b
 | Short dips | Expected in the heaviest views, and the first time an effect appears |
 | The app does not open at all after rest mode | Sign in to a profile on the PS5 first |
 
-Online play is not supported.
+Online and System Link play do not work yet.
 
 **Reporting a problem:** say which PS5 (base, Slim or Pro), your firmware, where you were in the game, and what happened. Logs are in
 `/data/homebrew/PPSA90608`: `setup.txt`, `log.txt`, `errors.txt`, `output.txt` and the `logs` folder. **Never attach game files,

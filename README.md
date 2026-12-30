@@ -12,6 +12,7 @@ Play the Xbox 360 version of Project 8 on a jailbroken PS5, at 60 FPS. You bring
 ## What it is
 
 - **A native PS5 version.** The game is converted to PS5 code, with PS5 buttons and mod support.
+- **Sharper than the Xbox 360 original.** Higher resolution, smooth edges, contact shading, soft shadows and less input delay, each with its own switch.
 - **Easy after the first start.** Your PS5 builds the game from your disc once, in about 4 minutes. After that it just opens.
 
 ## What it is not

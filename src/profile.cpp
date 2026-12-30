@@ -2,6 +2,7 @@
 // (shots.cpp, "profile <seconds>"); read it with test_tools/prof.py. What the TV shows is in tv.cpp.
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -13,17 +14,19 @@
 
 #include <pthread.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <sys/ucontext.h>
 #include <unistd.h>
 #include <x86intrin.h>
 
 extern "C" char __executable_start[];
+extern "C" uint8_t* game_base;  // game_loader.c
 extern "C" int pthread_getname_np(pthread_t, char*, size_t);
 
 namespace {
 // Not SIGUSR1 or SIGUSR2: the layer suspends threads and runs their callbacks with those (threading_posix.cpp).
 constexpr int kSignal = SIGPROF, kThreads = 256, kSamples = 60000;
-constexpr uint64_t kText = 0xA000000;
+constexpr uint64_t kText = 0xA000000, kGame = 34ull << 20;
 struct Slot { std::atomic<int> state{0}; pthread_t thread; uint64_t stack_top = 0; };  // 0 free, 1 being filled, 2 running
 Slot g_slots[kThreads];
 constexpr int kChain = 8;
@@ -58,7 +61,14 @@ void Take(S& sample, const mcontext_t& m, unsigned cpu) {
   const int words = top > sp && top - sp < (256ull << 20) ? int(std::min<uint64_t>((top - sp) / 8, 2000)) : 0;
   int found = 0;
   for (int i = 0; i < words && found < kChain; i++)
-    if (const uint64_t v = reinterpret_cast<const uint64_t*>(sp)[i] - base; v > 0x4000 && v < kText && (!found || sample.chain[found - 1] != uint32_t(v))) sample.chain[found++] = uint32_t(v);
+  {
+    const uint64_t word = reinterpret_cast<const uint64_t*>(sp)[i];
+    uint64_t v = word - base;
+    // An address in the game's own code, which is loaded elsewhere, has the top bit set.
+    if (const uint64_t g = word - reinterpret_cast<uint64_t>(game_base); v >= kText && game_base && g > 0x1000 && g < kGame) v = g | 0x80000000u;
+    else if (v <= 0x4000 || v >= kText) continue;
+    if (!found || sample.chain[found - 1] != uint32_t(v)) sample.chain[found++] = uint32_t(v);
+  }
   for (int i = found; i < kChain; i++) sample.chain[i] = 0;
   sample.slot = uint32_t(t_slot);
   sample.at = at < kText ? uint32_t(at) : 0;
@@ -108,6 +118,19 @@ extern "C" void __real__ZN3rex8platform6detail21RegisterCurrentThreadEv();
 extern "C" __attribute__((visibility("hidden"))) void __wrap__ZN3rex8platform6detail21RegisterCurrentThreadEv() { __real__ZN3rex8platform6detail21RegisterCurrentThreadEv(); Register(); }
 extern "C" void __real__ZN3rex8platform20SetCurrentThreadNameENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE(std::string_view name);
 extern "C" __attribute__((visibility("hidden"))) void __wrap__ZN3rex8platform20SetCurrentThreadNameENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE(std::string_view name) { __real__ZN3rex8platform20SetCurrentThreadNameENSt3__117basic_string_viewIcNS1_11char_traitsIcEEEE(name); Register(); }
+
+/** The layer answers each look at the saves after a fixed 100 ms (dispatcher.cpp, as Xenia does), one at a time, and Project 8 stands still
+ *  until the answer: 0.2 s and more without a picture. The answer still comes later and from another thread, only sooner. */
+std::atomic<uint32_t> p8_answer_ms{5};
+extern "C" void __real__ZN3rex8platform8SleepForENSt3__16chrono8durationIxNS1_5ratioILl1ELl1000000EEEEE(std::chrono::microseconds);
+extern "C" __attribute__((visibility("hidden"))) void __wrap__ZN3rex8platform8SleepForENSt3__16chrono8durationIxNS1_5ratioILl1ELl1000000EEEEE(std::chrono::microseconds time) {
+  if (time == std::chrono::milliseconds(100)) {
+    char name[64] = "";
+    pthread_getname_np(pthread_self(), name, sizeof name);
+    if (!strncmp(name, "Kernel Dispatch", 15)) time = std::chrono::milliseconds(p8_answer_ms.load(std::memory_order_relaxed));
+  }
+  __real__ZN3rex8platform8SleepForENSt3__16chrono8durationIxNS1_5ratioILl1ELl1000000EEEEE(time);
+}
 
 /** Called by a thread of the game on itself: 0 main, 1 render, 2 the graphics side's swap callback, 3 a job thread, 4 the file poller. */
 void p8_sample_role(int role) {
@@ -297,4 +320,136 @@ void p8_sample(float seconds, int period_us, std::string words) {
     fprintf(f, "samples %u rounds %u period %d threads %d\nend\n", n, rounds, period_us, count);
     fclose(f);
   }
+}
+
+// The black box: always there, and asleep while the game runs well. When the game has made no new picture, or the TV has shown the
+// same one, for a tenth of a second it samples every
+// thread until one does, and writes what it saw to /app0/stalls. "watcher held" tells a stop of the whole app from one inside the game.
+extern std::atomic<int64_t> p8_tv_changed_us;
+bool p8_loading();
+void p8_game_steps(uint32_t& steps, uint32_t& gate);
+
+// The last file reads and how long each took. Only a note per read, so it costs nothing that matters.
+namespace {
+struct Read { int fd; size_t bytes; int64_t offset, start, end; };
+Read g_reads[64];
+std::atomic<uint32_t> g_read_count{0};
+char g_names[512][48];  // by file handle
+int64_t Us() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return int64_t(t.tv_sec) * 1000000 + t.tv_nsec / 1000; }
+}  // namespace
+extern "C" ssize_t __real_pread(int fd, void* to, size_t bytes, off_t offset);
+extern "C" __attribute__((visibility("hidden"))) ssize_t __wrap_pread(int fd, void* to, size_t bytes, off_t offset) {
+  Read& r = g_reads[g_read_count.fetch_add(1, std::memory_order_relaxed) % 64];
+  r = {fd, bytes, offset, Us(), 0};
+  const ssize_t got = __real_pread(fd, to, bytes, offset);
+  r.end = Us();
+  return got;
+}
+extern "C" int __real_open(const char* path, int flags, ...);
+extern "C" __attribute__((visibility("hidden"))) int __wrap_open(const char* path, int flags, int mode) {
+  const int64_t start = Us();
+  const int fd = __real_open(path, flags, mode);
+  if (fd >= 0 && fd < 512) {
+    const size_t n = strlen(path);
+    snprintf(g_names[fd], sizeof g_names[fd], "%s", n < sizeof g_names[fd] ? path : path + n - sizeof g_names[fd] + 1);
+    g_reads[g_read_count.fetch_add(1, std::memory_order_relaxed) % 64] = {fd, 0, -1, start, Us()};
+  }
+  return fd;
+}
+namespace hud { std::string Line(); }
+namespace {
+std::atomic<int64_t> g_new_picture{0};  // steady clock, microseconds
+constexpr int64_t kStop = 100000;
+
+void WriteStall(int64_t from, int64_t to, int64_t held, bool loading, const std::string& before, uint32_t steps, uint32_t gate, bool tv) {
+  char path[64];
+  mkdir("/app0/stalls", 0777);
+  const time_t now = time(nullptr);
+  strftime(path, sizeof path, "/app0/stalls/stall_%m%d_%H%M%S", localtime(&now));
+  snprintf(path + strlen(path), sizeof path - strlen(path), "_%lld.txt", (long long)((to - from) / 1000));
+  FILE* f = fopen(path, "w");
+  if (!f) return;
+  char when[32] = "";
+  strftime(when, sizeof when, "%m-%d %H:%M:%S", localtime(&now));
+  fprintf(f, "stall %s length_ms %lld watcher_held_ms %lld loading %d\nbefore %s\nafter %s\n", when, (long long)((to - from) / 1000), (long long)(held / 1000), int(loading), before.c_str(), hud::Line().c_str());
+  uint32_t steps_now, gate_now;
+  p8_game_steps(steps_now, gate_now);
+  fprintf(f, "what %s steps %u gate %x to %x\n", tv ? "tv" : "game", steps_now - steps, gate, gate_now);
+  // Reads that ended in the second before the stop, or later.
+  const uint32_t last = g_read_count.load();
+  for (uint32_t i = last > 64 ? last - 64 : 0; i < last; i++) {
+    const Read& r = g_reads[i % 64];
+    if (r.end && r.end < from - 1000000) continue;
+    fprintf(f, "read at_ms %lld took_ms %lld bytes %zu offset %lld %s\n", (long long)((r.start - from) / 1000), r.end ? (long long)((r.end - r.start) / 1000) : -1LL, r.bytes,
+            (long long)r.offset, r.fd >= 0 && r.fd < 512 ? g_names[r.fd] : "?");
+  }
+  fprintf(f, "game %llx app %llx\n", (unsigned long long)reinterpret_cast<uint64_t>(game_base), (unsigned long long)reinterpret_cast<uint64_t>(__executable_start));
+  for (int i = 0; i < kThreads; i++) {
+    char name[64] = "?";
+    if (g_slots[i].state != 2) continue;
+    pthread_getname_np(g_slots[i].thread, name, sizeof name);
+    fprintf(f, "thread %d %s\n", i, name);
+  }
+  for (const auto& k : kSystem) fprintf(f, "sym %s %llx\n", k.name, (unsigned long long)reinterpret_cast<uint64_t>(k.at));
+  const uint32_t n = std::min<uint32_t>(g_sample_count, kSamples);
+  for (uint32_t i = 0; i < n; i++) {
+    const Sample& t = g_samples[i];
+    fprintf(f, "%x %x %x %x %llx", t.slot, t.at, t.caller, t.cpu, (unsigned long long)t.outside);
+    for (int k = 0; k < kChain && t.chain[k]; k++) fprintf(f, " %x", t.chain[k]);
+    fputc('\n', f);
+  }
+  fprintf(f, "end\n");
+  fclose(f);
+}
+
+void* Watch(void*) {
+  const bool testing = access("/app0/test.txt", F_OK) == 0;
+  int written = 0;
+  int64_t last = Us();
+  while (written < 40) {
+    usleep(20000);
+    int64_t now = Us(), held = now - last > 150000 ? now - last : 0;
+    last = now;
+    const int64_t made = g_new_picture.load(std::memory_order_relaxed), shown = p8_tv_changed_us.load(std::memory_order_relaxed);
+    const bool tv = made && shown && now - made < kStop;  // Pictures are made but do not reach the TV
+    const std::atomic<int64_t>& watched = tv ? p8_tv_changed_us : g_new_picture;
+    const int64_t from = tv ? shown : made;
+    if (!from || (now - from < kStop && !held) || g_running || g_stamps.load()) continue;
+    const bool loading = p8_loading();
+    if (loading && !testing) continue;
+    const std::string before = hud::Line();
+    uint32_t steps, gate;
+    p8_game_steps(steps, gate);
+    struct sigaction action = {};
+    action.sa_sigaction = OnSignal;
+    action.sa_flags = SA_SIGINFO | SA_RESTART;
+    if (sigaction(kSignal, &action, nullptr) != 0) return nullptr;
+    g_sample_count = 0;
+    g_running = true;
+    // Up to eight seconds, about thirty times a second.
+    for (int round = 0; round < 260 && watched.load(std::memory_order_relaxed) == from; round++) {
+      for (Slot& t : g_slots)
+        if (t.state == 2) pthread_kill(t.thread, kSignal);
+      usleep(round < 20 ? 10000 : 30000);
+      now = Us();
+      if (now - last > 180000) held += now - last;
+      last = now;
+    }
+    g_running = false;
+    usleep(20000);
+    const int64_t next = watched.load(std::memory_order_relaxed);
+    written++;
+    WriteStall(from, next == from ? Us() : next, held, loading, before, steps, gate, tv);
+    while (watched.load(std::memory_order_relaxed) == from) usleep(100000);  // One file for one stall
+    last = Us();
+  }
+  return nullptr;
+}
+}  // namespace
+
+/** The render thread has a new picture for the TV. */
+void p8_new_picture() {
+  g_new_picture.store(Us(), std::memory_order_relaxed);
+  static const bool watching = [] { pthread_t t; return pthread_create(&t, nullptr, Watch, nullptr) == 0; }();
+  (void)watching;
 }

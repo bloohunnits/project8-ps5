@@ -16,6 +16,8 @@
 
 #include <pthread.h>
 
+#include "delay.h"
+
 extern "C" int __real_sceVideoOutOpen(int, int, int, const void*);
 extern "C" int __real_sceVideoOutSubmitFlip(int, int, unsigned, long long);
 extern "C" int sceVideoOutWaitVblank(int);
@@ -35,6 +37,8 @@ std::atomic<uint64_t> p8_tv_spans{0}, p8_tv_waiting[3], p8_tv_frames{0}, p8_tv_f
 /** Refreshes the game's blank was taken from, and rounds the timer paced instead. */
 /** Finished pictures that waited for the TV at its latest refresh. */
 std::atomic<uint32_t> p8_tv_reserve{0};
+/** When the TV last changed to another picture, microseconds on the steady clock; for the black box (profile.cpp). */
+std::atomic<int64_t> p8_tv_changed_us{0};
 std::atomic<uint64_t> p8_tv_ticks{0}, p8_tv_declined{0};
 
 /** For tests: blanks to leave out (the game waits one refresh more, once) or to add (the game runs one frame ahead, once), and how
@@ -93,6 +97,7 @@ void* WatchTv(void* p) {
     uint64_t s[16] = {};
     if (sceVideoOutGetFlipStatus(handle, s) != 0) continue;
     p8_tv_refreshes++;
+    delay::OnRefresh(Steady(), int64_t(s[3]));
     const uint64_t waiting = s[6] >> 32;
     p8_tv_reserve.store(uint32_t(waiting), std::memory_order_relaxed);
     if (const uint32_t n = g_seen_count.load(std::memory_order_relaxed); n < kSeen) {
@@ -102,6 +107,7 @@ void* WatchTv(void* p) {
     p8_tv_waiting[waiting > 2 ? 2 : waiting]++;
     if (s[3] == last) p8_tv_repeats++;
     else {
+      p8_tv_changed_us.store(Steady() / 1000, std::memory_order_relaxed);
       if (last && s[3] > last + 1 && s[3] < last + 100) p8_tv_skipped += s[3] - last - 1;
       if (const int64_t swapped = g_flip_swap_ns[s[3] & 63].load(std::memory_order_relaxed); swapped && now > swapped) {
         const int64_t delay = now - swapped;
@@ -118,6 +124,11 @@ void* WatchTv(void* p) {
 
 // On the layer's vertical blank thread: true when the TV has refreshed, false for the layer's timer to pace this round.
 bool WaitRefresh() {
+  if (const int64_t due = g_watching.load(std::memory_order_relaxed) ? delay::NextTick(Steady()) : 0) {
+    if (const int64_t left = due - Steady(); left > 0) std::this_thread::sleep_for(std::chrono::nanoseconds(left));
+    delay::Ticked(Steady());
+    return true;
+  }
   if (!(p8_timing.load(std::memory_order_relaxed) & 32) || !g_watching.load(std::memory_order_relaxed)) return false;
   if (g_decline_until.load(std::memory_order_relaxed) > Now()) return false;
   std::unique_lock lock(g_tick_mutex);
@@ -138,7 +149,10 @@ bool WaitRefresh() {
 }  // namespace
 
 /** The game has finished a frame (VdSwap). */
+void p8_ease_delay();
 void p8_tv_frame() {
+  delay::OnSwapCall(Steady());
+  p8_ease_delay();
   g_last_swap_ns.store(Now(), std::memory_order_relaxed);
   p8_tv_frames++;
 }
@@ -167,6 +181,7 @@ extern "C" __attribute__((visibility("hidden"))) int __wrap_sceVideoOutOpen(int 
 
 // The driver sends each finished picture to the TV with this; the argument counts up by one.
 extern "C" __attribute__((visibility("hidden"))) int __wrap_sceVideoOutSubmitFlip(int handle, int buffer, unsigned mode, long long argument) {
+  delay::OnFlip(Steady(), argument);
   g_flip_swap_ns[argument & 63].store(g_last_swap_ns.load(std::memory_order_relaxed), std::memory_order_relaxed);
   p8_tv_flips++;
   if (const uint32_t n = g_sent_count.load(std::memory_order_relaxed); n < kSeen) {
